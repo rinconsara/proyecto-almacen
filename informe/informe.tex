@@ -1,0 +1,636 @@
+% =====================================================================
+% Proyecto de Álgebra Lineal - UDLAP - Otoño 2026
+% Compilar (dos veces):  pdflatex informe.tex
+% *** CAMBIA SOLO ESTA LÍNEA cuando tengas el repositorio de GitHub ***
+\newcommand{\repourl}{https://github.com/rinconsara/proyecto-almacen}
+% =====================================================================
+\documentclass[11pt,letterpaper]{article}
+\usepackage{fontspec}
+\setmainfont{Latin Modern Roman}
+\setsansfont{Latin Modern Sans}
+\setmonofont{Latin Modern Mono}
+\usepackage{polyglossia}
+\setmainlanguage{spanish}
+\addto\captionsspanish{\renewcommand{\tablename}{Tabla}\renewcommand{\contentsname}{Índice}}
+\usepackage[margin=2.5cm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,mathtools}
+\usepackage{booktabs,array,graphicx,float,caption,enumitem,xcolor}
+\usepackage{tikz}
+\usetikzlibrary{arrows.meta,positioning,calc}
+\usepackage{listings}
+\usepackage{fancyhdr}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,urlcolor=blue!50!black,citecolor=blue!50!black]{hyperref}
+\usepackage{url}
+\setlength{\parskip}{4pt}
+\captionsetup{font=small,labelfont=bf}
+\pagestyle{fancy}\fancyhf{}
+\fancyhead[L]{Proyecto de Álgebra Lineal}\fancyhead[R]{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+
+\theoremstyle{plain}
+\newtheorem{prop}{Proposición}
+\theoremstyle{definition}
+\newtheorem*{obs}{Observación}
+
+\newcommand{\x}{\mathbf{x}}\renewcommand{\b}{\mathbf{b}}
+\newcommand{\cc}{\mathbf{c}}\newcommand{\dd}{\mathbf{d}}
+\newcommand{\rr}{\mathbf{r}}
+\newcommand{\R}{\mathbb{R}}
+\newcommand{\rg}{\operatorname{rango}}
+\newcommand{\nul}{\operatorname{nulidad}}
+\newcommand{\Col}{\operatorname{Col}}
+\newcommand{\Nul}{\operatorname{Nul}}
+\newcommand{\st}{^{\star}}
+
+\lstset{
+  basicstyle=\ttfamily\scriptsize, numbers=left, numberstyle=\tiny\color{gray},
+  breaklines=true, frame=single, rulecolor=\color{gray!50}, columns=fullflexible,
+  keepspaces=true, showstringspaces=false, tabsize=4,   keywordstyle=\color{blue!60!black}\bfseries, commentstyle=\color{green!40!black}\itshape,
+  stringstyle=\color{red!50!black}, language=Python
+}
+
+\begin{document}
+
+% ============================ PORTADA ================================
+\begin{titlepage}
+\centering
+{\large\bfseries Universidad de las Américas Puebla}\\[2pt]
+Departamento de Actuaría, Matemáticas y Física\\[1.2cm]
+{\Huge\bfseries Proyecto de Álgebra Lineal}\\[0.8cm]
+{\Large Aplicación real:}\\[4pt]
+{\LARGE\bfseries Análisis de la capacidad de un almacén automatizado mediante álgebra lineal}\\[1.5cm]
+\begin{tabular}{rl}
+\textbf{Autores:} & Cristian Antonio Aragón Castilla (ID 189710)\\
+ & Alejandro Chapa Levet (ID 189005)\\
+ & Sara Rincón Cruz (ID 188630)\\[6pt]
+\textbf{Docente:} & Andreiv Domínguez Martínez\\
+\textbf{Curso:} & Álgebra Lineal\\
+\textbf{Periodo:} & Otoño 2026\\
+\textbf{Fecha de entrega:} & 30 de noviembre de 2026\\[6pt]
+\textbf{Repositorio:} & \url{\repourl}\\
+\end{tabular}\\[0.6cm]
+{\small (código, datos, resultados y figuras; el código completo también está en el Anexo A.1)}
+\end{titlepage}
+
+% ============================ RESUMEN ================================
+\setcounter{page}{1}
+\section*{Resumen}
+\addcontentsline{toc}{section}{Resumen}
+El crecimiento del comercio electrónico en México exige almacenes capaces de procesar más paquetes con los mismos equipos. Este proyecto analiza la capacidad de un almacén automatizado en el que tres rutas de procesamiento (paquetes pequeños, medianos y grandes) comparten tres recursos: una banda de inducción, una estación de clasificación y un robot de carga. La relación entre las tasas de procesamiento $\x$ (paquetes por hora) y el uso de los recursos se modela con la transformación lineal $T(\x)=A\x$, donde $A$ contiene los minutos que cada recurso dedica a un paquete de cada ruta y se construyó con tasas publicadas y supuestos. El sistema $A\x=\b$, con $\b$ igual al 85\,\% de la capacidad efectiva, se resolvió por Gauss-Jordan a mano y con una implementación propia en Python. Como $\rg(A)=\rg([A\,|\,\b])=3$, $\nul(A)=0$ y $\det(A)\neq0$, la solución es única: $\x\st=(452.94,\,245.44,\,115.87)$ paquetes por hora, con residual nulo y $\kappa_2(A)\approx18.7$. Una simulación de 10\,000 horas reprodujo la carga esperada con un error menor a 0.01\,\%. En temporada alta el robot de carga es el cuello de botella (101.6\,\% de su capacidad) y operar a la meta de 85\,\% exigiría entre 17\,\% y 20\,\% más minutos efectivos en los tres recursos. El álgebra lineal es adecuada porque, con tiempos constantes, la carga es aditiva y proporcional; el rango anticipa la solución única y la inversa cuantifica la sensibilidad.
+
+\medskip\noindent\textbf{Palabras clave:} álgebra lineal, aplicación real, modelo matricial, Gauss-Jordan, rango, número de condición, mínimos cuadrados, capacidad de almacén.
+
+\newpage
+\tableofcontents
+\newpage
+
+% ============================ 1. INTRODUCCIÓN ========================
+\section{Introducción}
+El comercio electrónico se ha convertido en un componente estructural del consumo en México. De acuerdo con el \textit{Estudio de Venta Online 2026} de la Asociación Mexicana de Venta Online, el comercio electrónico minorista alcanzó en 2025 un valor de 941 mil millones de pesos, creció 19.2\,\% respecto al año anterior y ya representa el 17.7\,\% de las ventas minoristas del país, con 77.2 millones de compradores digitales \cite{amvo}. Cada compra en línea termina como un paquete que debe recibirse, clasificarse y cargarse en un almacén o centro de distribución, por lo que el crecimiento de la demanda se traduce directamente en presión sobre la capacidad de estas instalaciones.
+
+Para responder, muchos almacenes incorporan bandas transportadoras, estaciones de clasificación y robots. Sin embargo, automatizar no elimina el problema de la capacidad: cada equipo dispone de un número limitado de minutos efectivos por hora, y varios tipos de paquete compiten por los mismos equipos. Decidir cuántos paquetes de cada tipo pueden procesarse sin saturar ningún recurso es, en esencia, un problema de relaciones lineales entre tasas de procesamiento y tiempos de uso. La pregunta de investigación que guía el proyecto es:
+
+\begin{quote}\itshape
+¿Qué tasas de procesamiento por ruta (paquetes por hora) permiten que la banda de inducción, la estación de clasificación y el robot de carga de un almacén automatizado operen exactamente en su meta de utilización, y cuál de esos recursos limita la operación cuando la demanda cambia?
+\end{quote}
+
+\subsection{Planteamiento del problema}
+Se estudia un almacén automatizado en el que los paquetes recorren tres etapas: inducción y escaneo sobre una banda transportadora, clasificación hacia su destino y carga en contenedores o tráileres mediante un robot. Los paquetes se agrupan en tres rutas según su tamaño (pequeños, medianos y grandes), porque el tiempo que cada equipo dedica a un paquete depende de esa característica. El alcance se limita a una hora típica de operación en estado estable: se calculan tasas promedio por hora, no secuencias de paquetes ni asignaciones por turno.
+
+El enfoque lineal es pertinente porque, mientras el tiempo por paquete se mantenga constante, la carga de un recurso es la suma de las cargas que aporta cada ruta, y duplicar el volumen duplica el tiempo requerido. Estas son exactamente las propiedades de una transformación lineal (Sección~\ref{sec:tl}).
+
+\subsection{Justificación}
+El álgebra lineal ofrece tres ventajas para este problema. Primero, una sola expresión matricial, $A\x=\b$, reúne todas las condiciones de capacidad y se resuelve de forma exacta con un procedimiento sistemático (Gauss-Jordan). Segundo, el rango, la nulidad y el determinante permiten saber, antes de resolver, si las condiciones son compatibles y si la solución es única. Tercero, la matriz inversa y el número de condición cuantifican cuánto cambia la solución cuando cambian las metas o los tiempos, lo que convierte el modelo en una herramienta de decisión.
+
+Un enfoque no lineal, como un modelo de colas o una simulación de eventos discretos, describiría mejor la congestión y los tiempos de espera, pero exige conocer las distribuciones de llegada y de servicio, no ofrece una solución cerrada y resulta más difícil de interpretar y de recalcular cuando cambian los parámetros. Por ello, en este proyecto el modelo lineal se usa para el cálculo y la simulación se reserva para validar sus resultados (Sección~\ref{sec:sim}).
+
+% ============================ 2. OBJETIVOS ===========================
+\section{Objetivos}
+\subsection{Objetivo general}
+Formular, resolver e interpretar el problema de capacidad de un almacén automatizado mediante un sistema de ecuaciones lineales, para determinar las tasas de procesamiento compatibles con las metas de uso de sus recursos e identificar el recurso que limita la operación.
+
+\subsection{Objetivos específicos}
+\begin{itemize}[leftmargin=1.2cm]
+\item Modelar el problema en términos de vectores, matrices y de la transformación lineal $T(\x)=A\x$.
+\item Seleccionar y justificar el método algebraico: análisis de rango, nulidad y determinante, eliminación de Gauss-Jordan y, para el caso con más recursos que rutas, mínimos cuadrados.
+\item Implementar la solución de forma reproducible en Python, con una rutina propia de Gauss-Jordan.
+\item Validar los resultados con la solución exacta, con una librería de referencia y con datos simulados de operación.
+\item Interpretar los resultados en el contexto del almacén: factibilidad, holguras, sensibilidad, cuello de botella y acciones concretas.
+\end{itemize}
+
+% ============================ 3. MARCO TEÓRICO ======================
+\section{Marco teórico}
+\subsection{Logística y capacidad de un almacén automatizado}
+En este proyecto, la logística se entiende como la organización del movimiento de paquetes desde su recepción hasta su salida del almacén. Para realizar estas actividades se utilizan recursos como personal, bandas transportadoras, estaciones de clasificación y robots de carga. Cada recurso tiene una capacidad limitada: durante una hora, un robot dispone de cierta cantidad de minutos efectivos de funcionamiento. Si diferentes rutas utilizan el mismo robot, es necesario calcular cuánto tiempo requiere cada una para evitar que la carga de trabajo supere su disponibilidad.
+
+\subsection{Vectores y matrices}
+Un vector organiza varias cantidades relacionadas. Las variables del problema se representan con $\x=(x_1,x_2,x_3)^{T}$, los paquetes por hora de tres rutas distintas; el superíndice $T$ indica la transposición, de modo que $\x$ es un vector columna. Una matriz $A=[a_{ij}]$, $i,j=1,2,3$, organiza los coeficientes: cada fila corresponde a un recurso, cada columna a una ruta, y $a_{ij}$ son los minutos que el recurso $i$ necesita para procesar un paquete de la ruta $j$. El producto $A\x$ es la carga de trabajo de los recursos, en minutos de uso por hora.
+
+\subsection{Sistemas de ecuaciones lineales}
+Un sistema de ecuaciones lineales reúne varias condiciones que deben cumplirse al mismo tiempo; su forma matricial es $A\x=\b$. Una ecuación típica es $a_{11}x_1+a_{12}x_2+a_{13}x_3=b_1$: el tiempo total que las tres rutas usan el primer recurso debe ser $b_1$. Es necesario distinguir entre una \emph{meta de utilización} y una \emph{capacidad máxima}. Si $\b$ son tiempos que se desea usar exactamente, se plantea $A\x=\b$; si son límites que no deben superarse, corresponde $A\x\le\cc$, $\x\ge\mathbf 0$, con las desigualdades componente por componente. Resolver ecuaciones permite encontrar una distribución compatible con ciertas condiciones; para elegir la que maximiza la producción o minimiza costos haría falta una función objetivo y programación lineal.
+
+\subsection{Rango, nulidad e invertibilidad}
+El rango de una matriz es el número de filas o columnas linealmente independientes. Un sistema $A\x=\b$ tiene solución cuando $\rg(A)=\rg([A\,|\,\b])$, donde $[A\,|\,\b]$ es la matriz aumentada. Si ese rango también es igual al número de incógnitas, la solución es única; si es menor, hay infinitas soluciones; si los rangos difieren, las condiciones son incompatibles. La nulidad es la dimensión del espacio nulo, $\nul(A)=\dim\Nul(A)$, y se relaciona con el rango mediante el \emph{teorema rango-nulidad}: para $A\in\R^{m\times n}$,
+\begin{equation}\label{eq:rn}
+\rg(A)+\nul(A)=n .
+\end{equation}
+Para una matriz cuadrada, un determinante distinto de cero garantiza que existe la inversa, que $\nul(A)=0$ y que el sistema tiene solución única \cite{ocw}.
+
+\subsection{Transformación lineal}\label{sec:tl}
+La relación entre las tasas de procesamiento y la carga se expresa como $T(\x)=A\x$. Esta transformación convierte un vector de paquetes por hora en un vector de tiempos de uso y cumple $T(\mathbf u+\mathbf v)=T(\mathbf u)+T(\mathbf v)$ y $T(\lambda\mathbf u)=\lambda T(\mathbf u)$. En el almacén esto supone que las cargas se suman y que, si se duplica la cantidad procesada, también se duplica el tiempo requerido. La aproximación es válida mientras los tiempos por paquete permanezcan constantes; las fallas, los tiempos de preparación y la congestión pueden provocar comportamientos que el modelo lineal no representa.
+
+\subsection{Método de Gauss-Jordan}\label{sec:gj}
+El método de Gauss-Jordan resuelve sistemas con operaciones elementales sobre las filas: intercambiar filas, multiplicar una fila por un número distinto de cero y sumar a una fila un múltiplo de otra. Se parte de $[A\,|\,\b]$ y, si el sistema es cuadrado con solución única, la reducción conduce a $[A\,|\,\b]\to[I\,|\,\x]$.
+
+\subsection{Validación e interpretación de resultados}\label{sec:val}
+Tras obtener una solución se sustituye en las ecuaciones originales. El residual es $\rr=A\x-\b$; en una solución exacta $\rr=\mathbf 0$ y en una implementación computacional pueden aparecer diferencias por redondeo. También debe comprobarse que las tasas sean no negativas y que no se excedan las capacidades. Una solución puede ser correcta matemáticamente e imposible en la operación si exige procesar cantidades negativas o usar un equipo más tiempo del disponible. Las tasas pueden tener decimales porque son promedios por hora; para decidir un número entero de paquetes en un turno específico habría que incorporar esa condición al modelo.
+
+\subsection{Relación con las tres carreras}
+\textbf{Ingeniería en Sistemas.} Organiza los datos, programa la solución y presenta los resultados, de modo que el procedimiento pueda repetirse cuando cambien tiempos o capacidades. \textbf{Ingeniería Industrial.} Analiza tiempos de operación, capacidades y distribución de la carga, e interpreta si la distribución calculada es viable y qué recursos la limitan. \textbf{Ingeniería Mecatrónica.} Estudia el funcionamiento y las limitaciones de bandas, sensores y robots, y aporta los parámetros técnicos para representar el uso de los equipos. Así, el álgebra lineal es una herramienta común para relacionar el procesamiento de información, la organización de recursos y el funcionamiento de los equipos automatizados.
+
+\subsection{Complementos numéricos: condicionamiento, mínimos cuadrados y SVD}\label{sec:comp}
+\textbf{Normas y número de condición.} La norma euclidiana es $\|\x\|_2=\sqrt{x_1^2+\cdots+x_n^2}$. El número de condición de una matriz invertible es $\kappa_2(A)=\|A\|_2\|A^{-1}\|_2$ y mide cuánto puede amplificarse un error relativo en los datos al pasar a la solución: valores cercanos a 1 indican un sistema bien condicionado y valores muy grandes, uno sensible a errores \cite{trefethen}.
+
+\textbf{SVD.} Toda matriz $A\in\R^{m\times n}$ admite $A=U\Sigma V^{T}$, con $U$ y $V$ ortogonales y $\Sigma$ diagonal con valores singulares $\sigma_1\ge\sigma_2\ge\cdots\ge0$. El número de condición es $\kappa_2(A)=\sigma_{\max}/\sigma_{\min}$ y el número de valores singulares distintos de cero es el rango de $A$ \cite{golub}.
+
+\textbf{Mínimos cuadrados.} Si $A\in\R^{m\times n}$ con $m>n$ y $\rg(A)\ne\rg([A\,|\,\b])$, el sistema no tiene solución exacta y se busca el vector que minimiza el residual,
+\begin{equation}\label{eq:mc}
+\min_{\x\in\R^n}\|A\x-\b\|_2^2\iff A^{T}A\,\x\st=A^{T}\b ,
+\end{equation}
+llamadas \emph{ecuaciones normales} \cite{lay}. Geométricamente, $A\x\st$ es la proyección ortogonal de $\b$ sobre $\Col(A)$ y el residual es ortogonal a todas las columnas: $A^{T}(A\x\st-\b)=\mathbf 0$.
+
+\subsection{Espacios fundamentales, ortogonalidad y matrices simétricas definidas positivas}\label{sec:esp}
+Los cuatro subespacios fundamentales de $A\in\R^{m\times n}$ son $\Col(A)\subseteq\R^m$, $\Nul(A^{T})\subseteq\R^m$, $\Col(A^{T})\subseteq\R^n$ y $\Nul(A)\subseteq\R^n$. El teorema fundamental del álgebra lineal establece que $\Nul(A^{T})=\Col(A)^{\perp}$ y $\Nul(A)=\Col(A^{T})^{\perp}$. Una matriz $S$ es \emph{simétrica definida positiva} (SDP) si $S=S^{T}$ y $\mathbf z^{T}S\mathbf z>0$ para todo $\mathbf z\ne\mathbf 0$. Por el teorema espectral, toda matriz simétrica es diagonalizable ortogonalmente, $S=Q\Lambda Q^{T}$ con $Q$ ortogonal y $\Lambda$ diagonal real, y es SDP si y solo si todos sus valores propios son positivos. Estos conceptos explican por qué las ecuaciones normales (\ref{eq:mc}) tienen solución única y cómo se relacionan los valores propios con la SVD (Proposiciones~\ref{p3}--\ref{p6}).
+
+% ============================ 4. PROBLEMA REAL ======================
+\section{Planteamiento del problema real}
+El fenómeno estudiado es el flujo de paquetes en un almacén automatizado de comercio electrónico (Figura~\ref{fig:esq}). Cada paquete que llega se induce y escanea sobre una banda transportadora (recurso $R_1$), pasa por una estación de clasificación que lo envía a su destino ($R_2$) y, finalmente, un robot lo carga en un contenedor o tráiler ($R_3$). Los paquetes se agrupan en tres rutas según su tamaño, porque un paquete grande ocupa más tiempo de cada equipo que uno pequeño.
+
+\begin{figure}[H]
+\centering
+\begin{tikzpicture}[node distance=1.0cm, every node/.style={font=\small},
+  res/.style={draw,rounded corners,minimum width=2.7cm,minimum height=1.1cm,align=center,fill=blue!8},
+  ext/.style={draw,dashed,rounded corners,minimum width=2.0cm,minimum height=1.1cm,align=center,fill=gray!10},
+  >={Stealth[length=2.5mm]}]
+\node[ext] (in) {Recepción\\de paquetes};
+\node[res,right=of in] (r1) {$R_1$\\Banda de\\inducción};
+\node[res,right=of r1] (r2) {$R_2$\\Estación de\\clasificación};
+\node[res,right=of r2] (r3) {$R_3$\\Robot\\de carga};
+\node[ext,right=of r3] (out) {Contenedores\\y tráileres};
+\draw[->,thick] (in)--(r1); \draw[->,thick] (r1)--(r2); \draw[->,thick] (r2)--(r3); \draw[->,thick] (r3)--(out);
+\node[below=0.15cm of r1] {$c_1=57.60$ min/h};
+\node[below=0.15cm of r2] {$c_2=59.88$ min/h};
+\node[below=0.15cm of r3] {$c_3=54.00$ min/h};
+\node[above=0.55cm of r2,align=center] (rutas) {Rutas: $x_1$ pequeños, $x_2$ medianos, $x_3$ grandes\\(cada paquete pasa por los tres recursos)};
+\draw[->,gray] (rutas.south west) -- ($(r1.north)+(0,0.05)$);
+\draw[->,gray] (rutas.south) -- (r2.north);
+\draw[->,gray] (rutas.south east) -- ($(r3.north)+(0,0.05)$);
+\end{tikzpicture}
+\caption{Esquema del almacén: las tres rutas comparten los tres recursos. Debajo de cada recurso se indica su capacidad efectiva por hora.}\label{fig:esq}
+\end{figure}
+
+\paragraph{Supuestos.} El modelo se apoya en los siguientes supuestos, que se revisan en la Sección~\ref{sec:disc}:
+\begin{itemize}[leftmargin=1.4cm,label={}]
+\item (S1) El tiempo que un recurso dedica a un paquete de una ruta es constante (se usa su promedio).
+\item (S2) Todo paquete pasa por los tres recursos, una vez por cada uno.
+\item (S3) La operación está en estado estable durante una hora típica; las tasas son promedios por hora y pueden tener decimales.
+\item (S4) La capacidad efectiva de cada recurso es $c_i=60\times(\text{disponibilidad}_i)$ minutos por hora.
+\item (S5) La meta de uso de cada recurso es el 85\,\% de su capacidad efectiva. Esta holgura sigue la práctica de planeación de no operar equipos cerca del 100\,\%, porque los tiempos de espera crecen de forma no lineal cuando la utilización se acerca a uno \cite{hopp}.
+\item (S6) La tasa publicada de manejo de cajas de un robot móvil se toma como referencia del tiempo por caja del robot de carga (ver Sección~\ref{sec:datos}).
+\end{itemize}
+\paragraph{Limitaciones.} El modelo no representa colas dentro de la hora, fallas aleatorias, tiempos de preparación ni interferencias entre equipos. Tampoco distingue destinos, turnos o prioridades de entrega.
+
+\subsection{Variables y datos}\label{sec:datos}
+\begin{itemize}[leftmargin=0.6cm]
+\item \textbf{Fuente:} parámetros simulados, construidos a partir de tasas publicadas para equipos reales y de supuestos documentados (Tablas~\ref{tab:A} y~\ref{tab:cap}). Como referencia, un sistema robótico de inducción y clasificación supera los 1\,200 paquetes por hora, es decir, unos 3 segundos por paquete \cite{ambi}; el robot móvil Stretch maneja hasta 800 cajas por hora, unos 4.5 segundos por caja \cite{stretch}; y un clasificador de banda cruzada comercial declara una disponibilidad de al menos 99.8\,\% en su página de producto \cite{korber}. \emph{Nota:} Stretch está diseñado principalmente para descargar tráileres; su tasa se usa solo como referencia del manejo de cajas (S6). La ficha técnica en PDF del mismo clasificador indica una disponibilidad de hasta 99.5\,\% \cite{korberds}; la Sección~\ref{sec:disc} muestra que usar ese valor cambia la solución solo en 1.1\,\%.
+\item \textbf{Tamaño:} 3 recursos $\times$ 3 rutas (9 coeficientes $a_{ij}$) y 3 capacidades; un cuarto recurso para el caso sobredeterminado. Para la validación se simularon 10\,000 horas de operación (3 cargas por hora) y 5\,000 perturbaciones de $A$ en cada uno de tres niveles de error.
+\item \textbf{Preprocesamiento:} conversión de segundos a minutos ($a_{ij}=\text{segundos}/60$), cálculo de $c_i$ a partir de la disponibilidad y de $b_i=0.85\,c_i$. Todas las entradas quedan en las mismas unidades (minutos), por lo que no se requirió normalizar.
+\item \textbf{Consideraciones éticas:} no se usan datos personales ni datos de una empresa específica. Los parámetros son ilustrativos y sus fuentes se citan; las conclusiones no deben aplicarse a un almacén real sin medir sus propios tiempos. El software utilizado es de código abierto (licencias BSD). Se reconoce que la automatización modifica el trabajo del personal de almacén, aspecto que el modelo no evalúa. La contribución de cada integrante se documenta en el Anexo~A.4.
+\end{itemize}
+
+\begin{table}[H]
+\centering\small
+\caption{Tiempo por paquete de cada recurso y ruta ($a_{ij}$, minutos). Entre paréntesis, el equivalente en segundos.}\label{tab:A}
+\begin{tabular}{lcccl}
+\toprule
+Recurso & Pequeños & Medianos & Grandes & Origen\\
+\midrule
+$R_1$ Banda de inducción & 0.050 (3.0) & 0.060 (3.6) & 0.100 (6.0) & \cite{ambi} y supuesto\\
+$R_2$ Estación de clasificación & 0.060 (3.6) & 0.040 (2.4) & 0.120 (7.2) & supuesto\\
+$R_3$ Robot de carga & 0.030 (1.8) & 0.075 (4.5) & 0.120 (7.2) & \cite{stretch} y supuesto\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering\small
+\caption{Capacidad efectiva y meta de uso de cada recurso (minutos por hora).}\label{tab:cap}
+\begin{tabular}{lcccl}
+\toprule
+Recurso & Disponib. & Capacidad $c_i$ & Meta $b_i=0.85\,c_i$ & Origen\\
+\midrule
+$R_1$ Banda de inducción & 96.0\,\% & 57.60 & 48.960 & supuesto: microparos\\
+$R_2$ Estación de clasificación & 99.8\,\% & 59.88 & 50.898 & \cite{korber}\\
+$R_3$ Robot de carga & 90.0\,\% & 54.00 & 45.900 & supuesto: cambio de carga\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+% ============================ 5. MODELADO ===========================
+\section{Modelado matemático}
+Las variables de decisión son las tasas de procesamiento de cada ruta,
+$\x=(x_1,x_2,x_3)^{T}$ con $x_1$ paquetes pequeños, $x_2$ medianos y $x_3$ grandes por hora. La matriz de tiempos (filas: recursos; columnas: rutas), la meta de uso y la capacidad son
+\[
+A=\begin{pmatrix}0.05&0.06&0.10\\0.06&0.04&0.12\\0.03&0.075&0.12\end{pmatrix}\tfrac{\text{min}}{\text{paquete}},\quad
+\b=\begin{pmatrix}48.960\\50.898\\45.900\end{pmatrix}\tfrac{\text{min}}{\text{h}},\quad
+\cc=\begin{pmatrix}57.60\\59.88\\54.00\end{pmatrix}\tfrac{\text{min}}{\text{h}}.
+\]
+Para conservar la distinción del marco teórico entre meta y capacidad máxima, la meta se denota con $\b$ y la capacidad con $\cc$. El problema principal es encontrar $\x$ tal que
+\begin{equation}\label{eq:main}
+A\x=\b,\qquad\text{con las comprobaciones }\x\ge\mathbf 0,\ A\x\le\cc,
+\end{equation}
+es decir,
+\begin{align*}
+0.05\,x_1+0.06\,x_2+0.10\,x_3&=48.960 &&\text{(banda de inducción)},\\
+0.06\,x_1+0.04\,x_2+0.12\,x_3&=50.898 &&\text{(estación de clasificación)},\\
+0.03\,x_1+0.075\,x_2+0.12\,x_3&=45.900 &&\text{(robot de carga)}.
+\end{align*}
+Las unidades son consistentes: $(\text{min/paquete})\times(\text{paquetes/h})=\text{min/h}$. Cada componente de $T(\x)=A\x$ es la carga de un recurso y el vector de holguras es $\cc-A\x$.
+
+\paragraph{Escenarios derivados del mismo modelo.}
+\begin{enumerate}[label=(\alph*),leftmargin=1cm]
+\item \emph{Cambio de demanda.} Para una demanda $\dd$ conocida, la carga es $T(\dd)=A\dd$ y la utilización de cada recurso es $(A\dd)_i/c_i$. Si la mezcla de $\dd$ se mantiene, el mayor factor de escala factible es $\lambda\st=\min_i c_i/(A\dd)_i$ (al 100\,\%), o bien $\lambda_{85}=\min_i 0.85\,c_i/(A\dd)_i$ si se respeta la meta de 85\,\%. El recurso que alcanza el mínimo es el cuello de botella. Esto se sigue de la linealidad: $T(\lambda\dd)=\lambda T(\dd)$.
+\item \emph{Cambio de capacidad.} Si un recurso pierde disponibilidad, cambia $\b$ y se resuelve de nuevo $A\x=\b$.
+\item \emph{Más recursos que rutas.} Si se añade un cuarto recurso (personal de verificación y etiquetado, con tiempos $(0.04,0.05,0.08)$ min/paquete y capacidad de 48 min/h), el sistema $A_4\x=\b_4$ tiene 4 ecuaciones y 3 incógnitas y se resuelve por mínimos cuadrados: $\min\|A_4\x-\b_4\|_2^2$.
+\end{enumerate}
+
+% ============================ 6. MÉTODO =============================
+\section{Método de solución}
+\subsection{Solución analítica}
+\paragraph{Existencia y unicidad.} Antes de resolver se verifica la condición del marco teórico. El determinante de $A$, desarrollado por la primera fila, es
+\begin{align*}
+\det(A)&=0.05(0.04\cdot0.12-0.12\cdot0.075)-0.06(0.06\cdot0.12-0.12\cdot0.03)+0.10(0.06\cdot0.075-0.04\cdot0.03)\\
+&=-0.00021-0.000216+0.00033=-9.6\times10^{-5}\neq0 ,
+\end{align*}
+por lo que $A$ es invertible, $\rg(A)=3$ y, como $[A\,|\,\b]$ tiene solo tres filas, también $\rg([A\,|\,\b])=3$. Por el teorema rango-nulidad (\ref{eq:rn}), $\nul(A)=3-3=0$: el sistema es compatible y su solución es única.
+
+\begin{prop}\label{p1}
+Si $A\in\R^{n\times n}$ y $\det(A)\neq0$, el sistema $A\x=\b$ tiene exactamente una solución, $\x\st=A^{-1}\b$.
+\end{prop}
+\begin{proof}
+Existencia: $A(A^{-1}\b)=(AA^{-1})\b=I\b=\b$. Unicidad: si $A\x=\b$ y $A\mathbf y=\b$, entonces $A(\x-\mathbf y)=\mathbf 0$; multiplicando por $A^{-1}$ se obtiene $\x-\mathbf y=\mathbf 0$.
+\end{proof}
+
+\begin{prop}\label{p2}
+$T(\x)=A\x$ es una transformación lineal de $\R^3$ en $\R^3$.
+\end{prop}
+\begin{proof}
+Para la componente $i$, $[A(\mathbf u+\mathbf v)]_i=\sum_j a_{ij}(u_j+v_j)=\sum_j a_{ij}u_j+\sum_j a_{ij}v_j=[A\mathbf u]_i+[A\mathbf v]_i$ y $[A(\lambda\mathbf u)]_i=\lambda[A\mathbf u]_i$. Como se cumple para cada $i$, $T(\mathbf u+\mathbf v)=T(\mathbf u)+T(\mathbf v)$ y $T(\lambda\mathbf u)=\lambda T(\mathbf u)$.
+\end{proof}
+
+\begin{prop}\label{p3}
+Si $A\in\R^{n\times n}$ tiene $\rg(A)=n$, entonces $\nul(A)=0$ y $\Col(A)=\R^n$. Por tanto, el sistema $A\x=\b$ es compatible para \emph{cualquier} $\b\in\R^n$ y su solución es única.
+\end{prop}
+\begin{proof}
+Por (\ref{eq:rn}), $\nul(A)=n-n=0$, es decir, $\Nul(A)=\{\mathbf 0\}$ y la solución, si existe, es única. Además $\dim\Col(A)=\rg(A)=n=\dim\R^n$, y un subespacio de dimensión $n$ de $\R^n$ es todo $\R^n$; luego $\b\in\Col(A)$ para todo $\b$.
+\end{proof}
+\begin{obs}
+La Proposición~\ref{p3} explica el escenario de mantenimiento (Sección~\ref{sec:res}): cualquier meta tiene una solución única, pero \emph{compatible} no significa \emph{factible}, pues la solución puede tener entradas negativas.
+\end{obs}
+
+\begin{prop}\label{p4}
+Si $A_4\in\R^{m\times n}$ tiene $\Nul(A_4)=\{\mathbf 0\}$ (rango columna completo), entonces $S=A_4^{T}A_4$ es simétrica definida positiva. En consecuencia, sus valores propios son positivos, $S=Q\Lambda Q^{T}$ con $Q$ ortogonal, y las ecuaciones normales $S\x=A_4^{T}\b_4$ tienen solución única.
+\end{prop}
+\begin{proof}
+$S^{T}=A_4^{T}(A_4^{T})^{T}=A_4^{T}A_4=S$. Para $\mathbf z\neq\mathbf 0$, $\mathbf z^{T}S\mathbf z=(A_4\mathbf z)^{T}(A_4\mathbf z)=\|A_4\mathbf z\|_2^2>0$, pues $A_4\mathbf z\neq\mathbf 0$ al ser $\Nul(A_4)=\{\mathbf 0\}$. Si $S\mathbf v=\lambda\mathbf v$ con $\mathbf v\ne\mathbf 0$, entonces $\lambda\|\mathbf v\|^2=\mathbf v^{T}S\mathbf v>0$, así que $\lambda>0$. El teorema espectral da $S=Q\Lambda Q^{T}$, y como $\det S=\prod\lambda_i>0$, $S$ es invertible y la solución es única.
+\end{proof}
+
+\begin{prop}\label{p5}
+Si $A=U\Sigma V^{T}$ es la SVD de $A\in\R^{n\times n}$ invertible, los valores propios de $A^{T}A$ son $\sigma_i^2$ y $\kappa_2(A^{T}A)=\kappa_2(A)^2$.
+\end{prop}
+\begin{proof}
+$A^{T}A=V\Sigma^{T}U^{T}U\Sigma V^{T}=V\Sigma^2V^{T}$, que es una diagonalización ortogonal con valores propios $\sigma_i^2$. Entonces $\kappa_2(A^{T}A)=\sigma_{\max}^2/\sigma_{\min}^2=\kappa_2(A)^2$. (El mismo cálculo vale para $A_4$ con $\Sigma$ de $3\times3$.)
+\end{proof}
+
+\begin{prop}\label{p6}
+Sea $\x\st$ solución de las ecuaciones normales y $\rr=A\x\st-\b$. Entonces $A^{T}\rr=\mathbf 0$, es decir, $\rr\in\Nul(A^{T})=\Col(A)^{\perp}$, y $A\x\st$ es la proyección ortogonal de $\b$ sobre $\Col(A)$.
+\end{prop}
+\begin{proof}
+De $A^{T}A\x\st=A^{T}\b$ se obtiene $A^{T}(A\x\st-\b)=\mathbf 0$. Así $\rr$ es ortogonal a cada columna de $A$, o sea a $\Col(A)$. Como $\b=A\x\st-\rr$ con $A\x\st\in\Col(A)$ y $\rr\in\Col(A)^{\perp}$, esa es la descomposición ortogonal de $\b$ y $A\x\st$ es su proyección.
+\end{proof}
+
+\paragraph{Reducción de Gauss-Jordan.} Siguiendo el procedimiento de la Sección~\ref{sec:gj}, se reduce $[A\,|\,\b]$ hasta $[I\,|\,\x]$. Todas las operaciones dan decimales finitos, por lo que los valores siguientes son exactos.
+{\scriptsize
+\begin{align*}
+&\left(\begin{array}{ccc|c}0.05&0.06&0.10&48.960\\0.06&0.04&0.12&50.898\\0.03&0.075&0.12&45.900\end{array}\right)
+\xrightarrow{F_1\leftarrow20F_1}
+\left(\begin{array}{ccc|c}1&1.2&2&979.2\\0.06&0.04&0.12&50.898\\0.03&0.075&0.12&45.900\end{array}\right)
+\xrightarrow[F_3\leftarrow F_3-0.03F_1]{F_2\leftarrow F_2-0.06F_1}
+\left(\begin{array}{ccc|c}1&1.2&2&979.2\\0&-0.032&0&-7.854\\0&0.039&0.06&16.524\end{array}\right)\\[4pt]
+&\xrightarrow{F_2\leftarrow-31.25F_2}
+\left(\begin{array}{ccc|c}1&1.2&2&979.2\\0&1&0&245.4375\\0&0.039&0.06&16.524\end{array}\right)
+\xrightarrow[F_3\leftarrow F_3-0.039F_2]{F_1\leftarrow F_1-1.2F_2}
+\left(\begin{array}{ccc|c}1&0&2&684.675\\0&1&0&245.4375\\0&0&0.06&6.9519375\end{array}\right)\\[4pt]
+&\xrightarrow{F_3\leftarrow\frac{50}{3}F_3}
+\left(\begin{array}{ccc|c}1&0&2&684.675\\0&1&0&245.4375\\0&0&1&115.865625\end{array}\right)
+\xrightarrow{F_1\leftarrow F_1-2F_3}
+\left(\begin{array}{ccc|c}1&0&0&452.94375\\0&1&0&245.4375\\0&0&1&115.865625\end{array}\right)=[I\,|\,\x\st].
+\end{align*}}
+Los pivotes fueron $0.05$, $-0.032$ y $0.06$, y no hubo intercambios de filas; por ello $\det(A)=0.05\times(-0.032)\times0.06=-9.6\times10^{-5}$, lo que coincide con el desarrollo por cofactores. En fracciones,
+\[
+\x\st=\Bigl(\tfrac{72\,471}{160},\ \tfrac{3\,927}{16},\ \tfrac{37\,077}{320}\Bigr)^{T}=(452.94375,\ 245.4375,\ 115.865625)^{T}\ \text{paquetes/h}.
+\]
+
+\paragraph{Matriz inversa (a mano, por cofactores).} Como $A^{-1}=\operatorname{adj}(A)/\det(A)$ y $\operatorname{adj}(A)=C^{T}$, con $C=[C_{ij}]$ la matriz de cofactores, se calcula
+\[
+C=\begin{pmatrix}
+-0.0042&-0.0036&0.0033\\
+0.0003&0.0030&-0.00195\\
+0.0032&0&-0.0016
+\end{pmatrix},\qquad
+A^{-1}=\frac{C^{T}}{-9.6\times10^{-5}}=
+\begin{pmatrix}175/4&-25/8&-100/3\\75/2&-125/4&0\\-275/8&325/16&50/3\end{pmatrix}.
+\]
+Por ejemplo, $C_{11}=0.04\cdot0.12-0.12\cdot0.075=-0.0042$ y $(A^{-1})_{11}=C_{11}/\det A=43.75$. Numéricamente,
+\[
+A^{-1}\approx\begin{pmatrix}43.750&-3.125&-33.333\\37.500&-31.250&0\\-34.375&20.313&16.667\end{pmatrix}\tfrac{\text{paquetes}}{\text{min}} .
+\]
+Con aritmética de fracciones se verificó que $AA^{-1}=I$ exactamente (la reducción $[A\,|\,I]\to[I\,|\,A^{-1}]$ del código da el mismo resultado). Como $\x\st=A^{-1}\b$, la columna $j$ de $A^{-1}$ indica cuánto cambian las tasas si la meta del recurso $j$ aumenta un minuto por hora y las demás se mantienen (Sección~\ref{sec:res}).
+
+\paragraph{Sensibilidad a errores en los datos.} Si la meta cambia de $\b$ a $\b+\delta\b$, la solución cambia en $\delta\x=A^{-1}\delta\b$. Entonces $\|\delta\x\|\le\|A^{-1}\|\|\delta\b\|$ y, como $\|\b\|=\|A\x\st\|\le\|A\|\|\x\st\|$, se obtiene
+\[
+\frac{\|\delta\x\|}{\|\x\st\|}\le\|A\|\,\|A^{-1}\|\,\frac{\|\delta\b\|}{\|\b\|}=\kappa(A)\frac{\|\delta\b\|}{\|\b\|}.
+\]
+Con $\kappa_2(A)=\sigma_1/\sigma_3=0.23541/0.012579\approx18.71$, un error relativo de 1\,\% en $\b$ puede producir hasta un 18.7\,\% de error relativo en $\x\st$. Para errores en $A$ se cumple una cota análoga a primer orden \cite{trefethen}.
+
+\paragraph{Valores propios y SVD de $A$.} Los valores singulares de $A$ son $\sigma=(0.23541,\,0.03242,\,0.012579)$; sus cuadrados, $(0.05542,\,0.001051,\,0.0001582)$, coinciden con los valores propios de $A^{T}A$ calculados con \texttt{numpy.linalg.eigvalsh}, como establece la Proposición~\ref{p5}. Todos son positivos, así que $A^{T}A$ es simétrica definida positiva, consistente con $\nul(A)=0$ (Proposición~\ref{p4}).
+
+\subsection{Implementación computacional}
+Se usó Python con NumPy 2.5 \cite{numpy}, SciPy 1.18 \cite{scipy} y Matplotlib 3.11. El código está organizado en tres módulos (Anexo A.1): \texttt{algebra.py} implementa desde cero la reducción de Gauss-Jordan, el rango, la nulidad, la inversa y una versión en aritmética racional exacta; \texttt{analisis.py} lee los datos, resuelve el sistema, calcula las métricas, evalúa los escenarios y ejecuta las simulaciones; \texttt{figuras.py} genera las figuras. Los datos se leen de archivos CSV y las simulaciones usan una semilla fija (2026), por lo que cualquier persona obtiene los mismos resultados con:
+\begin{lstlisting}[language=bash,numbers=none]
+pip install -r requirements.txt
+python src/analisis.py && python src/figuras.py
+\end{lstlisting}
+La rutina propia usa pivoteo parcial: en cada columna elige como pivote la entrada de mayor valor absoluto, lo que reduce el error de redondeo \cite{golub}. El núcleo es:
+\begin{lstlisting}[firstnumber=1]
+for col in range(n):
+    p = fila + int(np.argmax(np.abs(R[fila:, col])))  # pivote de mayor magnitud
+    if abs(R[p, col]) < tol:
+        continue                                      # columna sin pivote
+    R[[fila, p]] = R[[p, fila]]                       # intercambiar filas
+    R[fila] = R[fila] / R[fila, col]                  # pivote = 1
+    for i in range(m):
+        if i != fila:
+            R[i] = R[i] - R[i, col] * R[fila]         # anular la columna
+    pivotes.append(col); fila += 1
+\end{lstlisting}
+El rango es el número de pivotes y la función \texttt{resolver\_gauss\_jordan} verifica que $\rg(A)=\rg([A\,|\,\b])=n$ antes de devolver la solución. Como validación numérica, el resultado se comparó con: (i) la solución exacta en fracciones (\texttt{fractions.Fraction}); (ii) \texttt{numpy.linalg.solve}, basada en LAPACK, como línea base; (iii) el residual $\|A\x\st-\b\|_2$. El número de condición se calculó con la SVD (\texttt{numpy.linalg.svd}) y el tiempo de cómputo con \texttt{timeit} (mínimo de 5 repeticiones de 2\,000 ejecuciones).
+
+% ============================ 7. RESULTADOS =========================
+\section{Resultados}\label{sec:res}
+\paragraph{Solución del sistema base.} La Tabla~\ref{tab:res} resume las métricas numéricas. La rutina propia reproduce la solución exacta con un error relativo del orden de la precisión de máquina y el residual es cero en punto flotante. La implementación de NumPy es unas 23 veces más rápida, lo esperable porque está compilada; para un sistema de $3\times3$ ambas tardan menos de una décima de milisegundo.
+\begin{table}[H]
+\centering\small
+\caption{Resumen de resultados principales.}\label{tab:res}
+\begin{tabular}{lcc}
+\toprule
+Métrica & Valor & Unidad\\
+\midrule
+Residual $\|A\x\st-\b\|_2$ (Gauss-Jordan propio) & 0.0 & min/h\\
+Número de condición $\kappa_2(A)=\sigma_1/\sigma_3$ & 18.71 & ---\\
+Rango de $A$ y de $[A\,|\,\b]$ & 3 y 3 & ---\\
+Nulidad de $A$ & 0 & ---\\
+Determinante $\det(A)$ & $-9.6\times10^{-5}$ & ---\\
+Tiempo de cómputo, Gauss-Jordan propio & $6.8\times10^{-5}$ & s\\
+Tiempo de cómputo, \texttt{numpy.linalg.solve} & $2.9\times10^{-6}$ & s\\
+Error relativo vs. solución exacta (Gauss-Jordan propio) & $2.5\times10^{-14}$ & \%\\
+Error relativo vs. solución exacta (NumPy) & $4.1\times10^{-14}$ & \%\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Factibilidad e interpretación.} La solución es $\x\st=(452.94,\,245.44,\,115.87)$ paquetes por hora, es decir, 814.25 paquetes por hora en total: 55.6\,\% pequeños, 30.1\,\% medianos y 14.2\,\% grandes. Las tres tasas son no negativas y la carga $A\x\st$ coincide con la meta, por lo que cada recurso trabaja al 85\,\% de su capacidad y conserva una holgura de 8.64, 8.98 y 8.10 minutos por hora, respectivamente (Tabla~\ref{tab:base}). Esta es la única mezcla de paquetes que equilibra los tres recursos en su meta.
+\begin{table}[H]
+\centering\small
+\caption{Operación base: tasas, carga y holgura de cada recurso.}\label{tab:base}
+\begin{tabular}{llrlrrr}
+\toprule
+Ruta & & $x_j\st$ (paq/h) & Recurso & Carga $(A\x\st)_i$ & Holgura $c_i-(A\x\st)_i$ & Utilización\\
+\midrule
+1 & Pequeños & 452.94 & $R_1$ Banda & 48.960 & 8.640 & 85.0\,\%\\
+2 & Medianos & 245.44 & $R_2$ Clasificación & 50.898 & 8.982 & 85.0\,\%\\
+3 & Grandes & 115.87 & $R_3$ Robot & 45.900 & 8.100 & 85.0\,\%\\
+\midrule
+ & Total & 814.25 & & & &\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Lectura de $A^{-1}$.} Las columnas de $A^{-1}$ muestran que los recursos están acoplados. Si la meta del robot aumenta un minuto por hora (tercera columna), el almacén puede procesar 16.67 paquetes grandes más por hora, pero debe reducir 33.33 pequeños para que la banda y la clasificación sigan exactamente en su meta. En cambio, un minuto adicional de banda (primera columna) permite $43.75+37.50-34.38=46.88$ paquetes más por hora en total. Por lo tanto, el efecto de ampliar un recurso depende de la mezcla de rutas y no solo de cuántos minutos se agregan.
+
+\paragraph{Escenario de temporada alta.} Se evaluó una demanda en la que los paquetes pequeños crecen 10\,\%, los medianos 15\,\% y los grandes 35\,\% respecto a la operación base (los artículos voluminosos, como electrónica y electrodomésticos, suelen crecer más en campañas de descuentos). Con $\dd=(498.24,\,282.25,\,156.42)$ paquetes por hora, la transformación $T(\dd)=A\dd$ da las cargas de la Tabla~\ref{tab:alta}. El robot de carga es el recurso más saturado (101.6\,\%) y la estación de clasificación también supera ligeramente su capacidad. El factor máximo sin rebasar la capacidad es $\lambda\st=54.00/54.886=0.984$: con esa mezcla, el almacén solo puede atender 921.78 de los 936.91 paquetes por hora demandados. Sin embargo, \emph{operar al 100\,\% no es lo recomendado} (S5): para respetar la meta de 85\,\%, el factor es $\lambda_{85}=0.85\cdot54.00/54.886=0.836$, es decir, solo 783.51 paquetes por hora. La Tabla~\ref{tab:alta85} muestra cuántos minutos efectivos necesitaría cada recurso para atender toda la demanda a 85\,\%: $(A\dd)_i/0.85$.
+\begin{table}[H]
+\centering\small
+\caption{Escenario de temporada alta: carga $A\dd$ frente a la capacidad.}\label{tab:alta}
+\begin{tabular}{lcccc}
+\toprule
+Recurso & Carga $(A\dd)_i$ (min/h) & Capacidad $c_i$ & Utilización & Exceso (min/h)\\
+\midrule
+$R_1$ Banda de inducción & 57.489 & 57.60 & 99.8\,\% & ---\\
+$R_2$ Estación de clasificación & 59.955 & 59.88 & 100.1\,\% & 0.075\\
+$R_3$ Robot de carga & 54.886 & 54.00 & \textbf{101.6\,\%} & \textbf{0.886}\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{table}[H]
+\centering\small
+\caption{Temporada alta: capacidad efectiva requerida para operar a la meta de 85\,\%.}\label{tab:alta85}
+\begin{tabular}{lcccc}
+\toprule
+Recurso & Capacidad actual $c_i$ & Requerida $(A\dd)_i/0.85$ & Faltante (min/h) & Aumento\\
+\midrule
+$R_1$ Banda de inducción & 57.60 & 67.63 & 10.03 & 17.4\,\%\\
+$R_2$ Estación de clasificación & 59.88 & 70.53 & 10.65 & 17.8\,\%\\
+$R_3$ Robot de carga & 54.00 & 64.57 & 10.57 & \textbf{19.6\,\%}\\
+\bottomrule
+\end{tabular}
+\end{table}
+Como un solo equipo tiene como máximo 60 min/h, los 67.63, 70.53 y 64.57 min/h requeridos equivalen a $112.7\,\%$, $117.6\,\%$ y $107.6\,\%$ de disponibilidad: ninguno de los tres recursos podría atender la demanda con un solo equipo al 85\,\%, por lo que se necesita capacidad adicional en paralelo (otro robot, otra banda y otra estación, aunque sea temporal) o redistribuir parte de los paquetes grandes en el tiempo. El robot sigue siendo el recurso con mayor déficit relativo (19.6\,\%).
+
+\begin{figure}[H]
+\centering\includegraphics[width=0.78\linewidth]{../figures/fig_utilizacion.pdf}
+\caption{Utilización de cada recurso en la operación base y en temporada alta. La línea discontinua marca la meta de 85\,\% y la continua, la capacidad efectiva.}\label{fig:util}
+\end{figure}
+
+\paragraph{Escenario de mantenimiento del robot.} Si la disponibilidad del robot baja a 60\,\% ($c_3=36$ min/h, $b_3=30.6$ min/h) y se mantienen las metas de los otros recursos, la solución de $A\x=\b$ es $\x=(962.94,\,245.44,\,-139.13)$. El sistema sigue teniendo solución única (Proposición~\ref{p3}) y su residual es nulo, pero la solución no es factible: exige procesar una cantidad negativa de paquetes grandes. Esto ilustra la advertencia de la Sección~\ref{sec:val}: una solución matemáticamente correcta puede ser imposible en la operación. Lo factible es conservar la mezcla base y reducir el volumen. Al 100\,\% del robot, $\lambda=36/45.9=0.784$ (638.62 paquetes por hora, 21.6\,\% menos), pero esto deja al robot sin holgura. \textbf{Lo recomendado} es respetar la meta de 85\,\%: $\lambda_{85}=30.6/45.9=0.667$, es decir, \textbf{542.83 paquetes por hora} (33.3\,\% menos), con la banda y la clasificación en 56.7\,\% y el robot en 85\,\%.
+
+\begin{table}[H]
+\centering\small
+\caption{Volumen máximo de paquetes por hora que conserva la mezcla del escenario, según el nivel de utilización permitido.}\label{tab:esc}
+\begin{tabular}{lccc}
+\toprule
+Escenario & Mezcla & Al 100\,\% del cuello de botella & A la meta de 85\,\% (recomendado)\\
+\midrule
+Base & $\x\st$ & 957.94 & 814.25\\
+Temporada alta (demanda 936.91) & $\dd$ & 921.78 & 783.51\\
+Mantenimiento del robot (60\,\%) & $\x\st$ & 638.62 & 542.83\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\paragraph{Caso sobredeterminado (cuatro recursos).} Al añadir el personal de verificación, la matriz $A_4$ ($4\times3$) cumple $\rg(A_4)=3$, $\nul(A_4)=0$ y $\rg([A_4\,|\,\b_4])=4$: las cuatro metas son incompatibles y no existe una mezcla que las cumpla al mismo tiempo. La solución de mínimos cuadrados, obtenida con las ecuaciones normales y con \texttt{numpy.linalg.lstsq} (basada en la SVD), es
+\[
+\x\st_{MC}=(477.76,\,267.86,\,95.65)\ \text{paquetes/h},\qquad
+\rr=A_4\x\st_{MC}-\b_4=(0.564,\,-0.040,\,0.000,\,-0.645)\ \text{min/h},
+\]
+con $\|\rr\|_2=0.858$ min/h. Ambos métodos coinciden con una diferencia relativa de $5\times10^{-15}$. La solución es factible: las utilizaciones son 86.0\,\%, 84.9\,\%, 85.0\,\% y 83.7\,\%, todas por debajo de la capacidad. El residual indica cómo se reparte el desajuste: la banda queda 0.56 min/h por encima de su meta y el personal, 0.64 min/h por debajo. Se verificaron además las propiedades teóricas: $A_4^{T}A_4$ es simétrica con valores propios positivos $(0.000235,\,0.001053,\,0.06584)$ que coinciden con $\sigma_i^2$ (Proposiciones~\ref{p4} y~\ref{p5}), y $\|A_4^{T}\rr\|_2\approx1.1\times10^{-14}$, es decir, el residual es ortogonal a $\Col(A_4)$ (Proposición~\ref{p6}).
+
+% ============================ 8. DISCUSIÓN ==========================
+\section{Discusión y validación}\label{sec:disc}
+\subsection{Comparación con una línea base numérica}
+La solución propia se comparó con la solución exacta en fracciones y con la rutina de LAPACK que usa NumPy. Las tres coinciden: el error relativo (como fracción) es de $2.5\times10^{-16}$ para Gauss-Jordan propio y $4.1\times10^{-16}$ para NumPy, es decir, $2.5\times10^{-14}\,\%$ y $4.1\times10^{-14}\,\%$ en la Tabla~\ref{tab:res}, del orden de la precisión de máquina ($\approx2.2\times10^{-16}$). Con $\kappa_2(A)\approx18.7$, el redondeo puede amplificarse a lo sumo a un error de orden $10^{-15}$, irrelevante para tasas de cientos de paquetes. En el caso de cuatro recursos, $\kappa_2(A_4)=16.73$ y $\kappa_2(A_4^{T}A_4)=279.78\approx16.73^2$, como predice la Proposición~\ref{p5}: formar las ecuaciones normales eleva al cuadrado el número de condición, razón por la que en problemas mayores se prefieren QR o SVD \cite{trefethen}.
+
+\subsection{Validación con datos simulados}\label{sec:sim}
+Para comprobar que el modelo lineal describe la carga real promedio, se simularon 10\,000 horas de operación con las tasas $\x\st$. En cada hora, el número de paquetes de la ruta $j$ sigue una distribución de Poisson con media $x_j\st$, y cada paquete usa el recurso $i$ un tiempo aleatorio con distribución gamma, media $a_{ij}$ y coeficiente de variación de 0.30. A diferencia del modelo, la simulación incluye variabilidad en las llegadas y en los tiempos.
+\begin{table}[H]
+\centering\small
+\caption{Carga simulada (10\,000 horas) frente a la meta del modelo, en minutos por hora.}\label{tab:sim}
+\begin{tabular}{lcccccc}
+\toprule
+ & Meta & Media & Error & Desv. & & $P(\text{carga}>c_i)$\\
+Recurso & $b_i$ & simulada & relativo & estándar & P95 & Base \quad T. alta\\
+\midrule
+$R_1$ Banda & 48.960 & 48.960 & $-0.001$\,\% & 1.86 & 52.07 & 0.0\,\% \quad 47.6\,\%\\
+$R_2$ Clasificación & 50.898 & 50.903 & $+0.010$\,\% & 2.01 & 54.24 & 0.0\,\% \quad 51.3\,\%\\
+$R_3$ Robot & 45.900 & 45.902 & $+0.004$\,\% & 1.93 & 49.14 & 0.0\,\% \quad 65.5\,\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+La carga media simulada coincide con $A\x\st$ con un error menor a 0.01\,\% (Tabla~\ref{tab:sim}), lo que confirma que la transformación lineal predice correctamente la carga esperada. La simulación muestra, además, lo que el modelo no captura: la carga varía de una hora a otra con una desviación cercana a 2 minutos y supera la meta en aproximadamente la mitad de las horas. La holgura de 15\,\% absorbe esa variación: en la operación base ninguna de las 10\,000 horas superó la capacidad, e incluso con tiempos mucho más variables (coeficiente de variación de 1.0) solo el 0.21\,\% de las horas excedió la capacidad de algún recurso. En temporada alta, en cambio, el 69.8\,\% de las horas excede la capacidad de al menos un recurso, y el robot lo hace en el 65.5\,\% (Figura~\ref{fig:cargas}), lo que confirma que es el cuello de botella.
+\begin{figure}[H]
+\centering\includegraphics[width=0.95\linewidth]{../figures/fig_cargas.pdf}
+\caption{Distribución de la carga por hora en 10\,000 horas simuladas, para la operación base y la temporada alta.}\label{fig:cargas}
+\end{figure}
+
+\subsection{Análisis de sensibilidad}
+Los tiempos $a_{ij}$ provienen de referencias y supuestos, por lo que tienen error. Para medir su efecto, cada $a_{ij}$ se multiplicó por $(1+\varepsilon_{ij})$, con $\varepsilon_{ij}$ uniforme en $[-\delta,\delta]$, y se resolvió de nuevo el sistema 5\,000 veces para cada $\delta$ (Tabla~\ref{tab:sens} y Figura~\ref{fig:sens}).
+\begin{table}[H]
+\centering\small
+\caption{Sensibilidad de $\x\st$ ante errores aleatorios en los tiempos $a_{ij}$ (5\,000 repeticiones por nivel).}\label{tab:sens}
+\begin{tabular}{cccccc}
+\toprule
+Error máximo & Mediana de & Mediana de & P95 de & Casos con & Amplificación\\
+en cada $a_{ij}$ & $\|\Delta A\|_2/\|A\|_2$ & $\|\Delta\x\|_2/\|\x\st\|_2$ & $\|\Delta\x\|_2/\|\x\st\|_2$ & alguna $x_j<0$ & $\le\kappa_2(A)$\\
+\midrule
+$\pm2$\,\% & 1.0\,\% & 4.2\,\% & 10.0\,\% & 0.0\,\% & 100.0\,\%\\
+$\pm5$\,\% & 2.6\,\% & 10.6\,\% & 26.3\,\% & 0.2\,\% & 99.8\,\%\\
+$\pm10$\,\% & 5.2\,\% & 21.6\,\% & 65.6\,\% & 10.5\,\% & 98.1\,\%\\
+\bottomrule
+\end{tabular}
+\end{table}
+\begin{figure}[H]
+\centering\includegraphics[width=0.78\linewidth]{../figures/fig_sensibilidad.pdf}
+\caption{Tasas por ruta al perturbar los tiempos $a_{ij}$. Las cajas muestran el rango intercuartílico y los bigotes, los percentiles 5 y 95.}\label{fig:sens}
+\end{figure}
+El error relativo en $\x\st$ es, en mediana, unas 4 veces el error relativo en $A$, por debajo de la cota $\kappa_2(A)\approx18.7$ en casi todos los casos. Con errores de hasta 2\,\%, las tasas cambian alrededor de 4\,\% y siempre son factibles; con errores de hasta 10\,\%, en uno de cada diez casos la solución exige un número negativo de paquetes, casi siempre de la ruta de grandes. La conclusión práctica es que el modelo es útil si los tiempos se miden con una precisión de pocos puntos porcentuales, por ejemplo, con estudios de tiempos o registros del sistema de gestión del almacén.
+
+\paragraph{Incertidumbre en las fuentes.} Dos de los parámetros sustentados en fuentes externas admiten más de una lectura. (i) La página de producto del clasificador indica disponibilidad $\ge99.8\,\%$ \cite{korber}, pero su ficha técnica en PDF indica hasta 99.5\,\% \cite{korberds}. Con 99.5\,\%, $c_2=59.70$ min/h y la solución pasa a $(453.42,\,250.22,\,112.76)$ paquetes/h: un cambio relativo de 1.1\,\% en $\x\st$, dentro de lo que predice $\kappa_2(A)$. (ii) La tasa de Stretch \cite{stretch} corresponde a descarga de tráileres; sustituir $a_{32}$ por otro valor realista se evalúa con la misma sensibilidad de la Tabla~\ref{tab:sens}.
+
+\subsection{Supuestos críticos y limitaciones}\label{sec:lim}
+\begin{itemize}[leftmargin=0.6cm]
+\item \textbf{Tiempos constantes (S1).} Es el supuesto más crítico, como muestra el análisis de sensibilidad. La simulación indica que la variabilidad aleatoria no sesga la carga media, pero sí genera horas por encima de la meta.
+\item \textbf{Ausencia de colas.} El modelo calcula minutos de uso, no tiempos de espera. Cerca del 100\,\% de utilización, la congestión crece de forma no lineal \cite{hopp}; por eso se usa una meta de 85\,\% y no la capacidad completa.
+\item \textbf{Igualdad exacta.} Exigir $A\x=\b$ fija una única mezcla. En la práctica la mezcla depende de los clientes, por lo que el uso más realista del modelo es evaluar demandas con $T(\dd)=A\dd$, como en el escenario de temporada alta.
+\item \textbf{Datos ilustrativos.} Los parámetros combinan referencias de equipos reales con supuestos; los números concretos no describen un almacén específico.
+\end{itemize}
+
+\subsection{Extensiones}
+\begin{itemize}[leftmargin=0.6cm]
+\item \textbf{Programación lineal.} Como advierte el marco teórico, para maximizar la producción hace falta una función objetivo. Maximizar $x_1+x_2+x_3$ sujeto a $A\x\le\cc$, $\x\ge\mathbf0$ (con \texttt{scipy.optimize.linprog}) da 1\,094.25 paquetes por hora, pero con $x_3=0$: abandona los paquetes grandes. Si se fija la mezcla base, el máximo es $\x\st/0.85$, es decir, 957.94 paquetes por hora con todos los recursos al 100\,\%, nivel que no se recomienda por la congestión.
+\item \textbf{Variables enteras.} Para programar un turno concreto se requerirían tasas enteras (programación entera).
+\item \textbf{Modelos de colas o simulación de eventos discretos} para estimar tiempos de espera y tamaño de los almacenamientos intermedios.
+\item \textbf{Estimación de $A$ con datos reales.} Con registros por hora de paquetes procesados y minutos de uso, cada fila de $A$ puede estimarse por mínimos cuadrados; si los datos son ruidosos o casi colineales, la regularización de Tikhonov ($\min\|X\mathbf a-\mathbf y\|^2+\alpha\|\mathbf a\|^2$) estabiliza la estimación.
+\item \textbf{Mayor escala.} Con más rutas y recursos, $A$ crece pero el método es el mismo; para matrices grandes y dispersas convienen métodos iterativos.
+\end{itemize}
+
+% ============================ 9. CONCLUSIONES =======================
+\section{Conclusiones}
+El problema de capacidad del almacén se tradujo a un sistema $A\x=\b$ en el que cada fila representa un recurso y cada columna una ruta. El análisis de rango, nulidad y determinante garantizó, antes de resolver, que la solución existe y es única, y la reducción de Gauss-Jordan, hecha a mano y en código, dio $\x\st=(452.94,\,245.44,\,115.87)$ paquetes por hora, con residual nulo y coincidencia con la solución exacta. Esta respuesta a la pregunta de investigación indica que procesar unos 814 paquetes por hora con esa mezcla mantiene a los tres recursos exactamente en su meta de 85\,\%.
+
+La segunda parte de la pregunta también se respondió: cuando la demanda crece con más paquetes grandes, el robot de carga es el recurso que limita la operación. Para la temporada alta evaluada, el almacén necesitaría al menos 0.89 minutos más por hora de robot (y 0.08 de clasificación) solo para no rebasar la capacidad y, para volver a la meta de 85\,\%, entre 10.0 y 10.7 minutos más por hora en cada recurso (17\,\% a 20\,\% más), lo que equivale a más de un equipo por recurso. Las acciones con mayor efecto son, por tanto: (i) añadir capacidad temporal de carga y, en menor medida, de banda y clasificación; (ii) aumentar la disponibilidad efectiva del robot, por ejemplo reduciendo el tiempo de cambio de contenedor; y (iii) redistribuir los paquetes grandes en el tiempo. Durante un mantenimiento que reduzca el robot al 60\,\%, la operación debe planearse para unos 543 paquetes por hora si se respeta la meta de 85\,\% (639 si se acepta operar el robot al 100\,\%).
+
+El aporte del proyecto es mostrar que conceptos básicos del curso tienen una lectura operativa directa: la transformación lineal calcula cargas para cualquier demanda; el rango y la nulidad indican si un conjunto de metas es alcanzable y de forma única; la inversa mide el acoplamiento entre recursos; la ortogonalidad y las matrices simétricas definidas positivas fundamentan los mínimos cuadrados; el residual y la factibilidad separan una solución matemática de una operable; y el número de condición advierte que los tiempos deben medirse con precisión. Como trabajo futuro se propone calibrar $A$ con datos reales de un almacén, incorporar programación lineal para optimizar la mezcla y complementar el modelo con teoría de colas para estimar tiempos de espera.
+
+% ============================ REFERENCIAS ===========================
+\begin{thebibliography}{99}\small
+\setlength{\itemsep}{3pt}
+\bibitem{amvo} Asociación Mexicana de Venta Online (AMVO), \textit{Estudio de Venta Online 2026} (versión pública), México, marzo de 2026. [En línea]. Disponible en: \url{https://www.amvo.org.mx/estudios/}. Consultado el 30 de noviembre de 2026.
+\bibitem{ocw} G. Strang, \textit{Linear Algebra (18.06)}, curso, Massachusetts Institute of Technology, MIT OpenCourseWare, primavera de 2010. [En línea]. Disponible en: \url{https://ocw.mit.edu/courses/18-06-linear-algebra-spring-2010/}. Consultado el 30 de noviembre de 2026.
+\bibitem{trefethen} L. N. Trefethen y D. Bau III, \textit{Numerical Linear Algebra}, Filadelfia, PA: SIAM, 1997.
+\bibitem{golub} G. H. Golub y C. F. Van Loan, \textit{Matrix Computations}, 4.\textordfeminine{} ed., Baltimore, MD: Johns Hopkins University Press, 2013.
+\bibitem{lay} D. C. Lay, S. R. Lay y J. J. McDonald, \textit{Linear Algebra and Its Applications}, 6.\textordfeminine{} ed., Harlow: Pearson, 2021.
+\bibitem{hopp} W. J. Hopp y M. L. Spearman, \textit{Factory Physics}, 3.\textordfeminine{} ed., Long Grove, IL: Waveland Press, 2011.
+\bibitem{ambi} Ambi Robotics, «Ambi Robotics Unveils AmbiSort B-Series, the Most Configurable High-Speed Parcel Sorting System», \textit{Business Wire}, 6 de junio de 2023. [En línea]. Disponible en: \url{https://www.businesswire.com/news/home/20230606005428/en/Ambi-Robotics-Unveils-AmbiSort-B-Series-the-Most-Configurable-High-Speed-Parcel-Sorting-System}. Consultado el 30 de noviembre de 2026.
+\bibitem{stretch} E. Ackerman, «A Robot for the Worst Job in the Warehouse», \textit{IEEE Spectrum}, diciembre de 2021. [En línea]. Disponible en: \url{https://spectrum.ieee.org/warehouse-robot}. Consultado el 30 de noviembre de 2026.
+\bibitem{korber} Körber Supply Chain, «VarioSort Parcel», página de producto. [En línea]. Disponible en: \url{https://www.koerber.com/en/solutions/logistics/sorting/variosort-parcel}. Consultado el 30 de noviembre de 2026.
+\bibitem{korberds} Körber Supply Chain, «VarioSort Parcel», ficha técnica (\textit{datasheet}), 2025. [En línea]. Disponible en: \url{https://koerber-supplychain.com/fileadmin/koerbersupplychain/Homepage/Downloads_NEU/Parcel_Logistics/Koerber_VarioSort_Parcel_datasheet.pdf}. Consultado el 30 de noviembre de 2026.
+\bibitem{strang5} G. Strang, \textit{Linear Algebra and Its Applications}, 5.\textordfeminine{} ed., Boston, MA: Cengage Learning, 2016.
+\bibitem{numpy} C. R. Harris \textit{et al.}, «Array programming with NumPy», \textit{Nature}, vol. 585, pp. 357--362, 2020. doi: \href{https://doi.org/10.1038/s41586-020-2649-2}{10.1038/s41586-020-2649-2}.
+\bibitem{scipy} P. Virtanen \textit{et al.}, «SciPy 1.0: fundamental algorithms for scientific computing in Python», \textit{Nature Methods}, vol. 17, pp. 261--272, 2020. doi: \href{https://doi.org/10.1038/s41592-019-0686-2}{10.1038/s41592-019-0686-2}.
+\end{thebibliography}
+
+% ============================ ANEXOS ================================
+\appendix
+\section{Anexos}
+\subsection{Código completo}
+El repositorio (\url{\repourl}) contiene el código, los datos, los resultados y un archivo de instrucciones (\texttt{README.md}). Se incluyen los tres módulos; \texttt{figuras.py} solo genera las gráficas.
+
+\noindent\textbf{src/algebra.py}
+\lstinputlisting{../src/algebra.py}
+
+\noindent\textbf{src/analisis.py}
+\lstinputlisting{../src/analisis.py}
+
+\noindent\textbf{src/figuras.py}
+\lstinputlisting{../src/figuras.py}
+
+\subsection{Datos}
+Los datos se almacenan como archivos CSV de texto plano en la carpeta \texttt{data/}. Contenido de \texttt{matriz\_A.csv} (minutos por paquete) y \texttt{capacidad.csv}:
+\begin{lstlisting}[numbers=none,language={}]
+recurso,ruta1_pequenos,ruta2_medianos,ruta3_grandes
+banda_induccion,0.05,0.06,0.10
+estacion_clasificacion,0.06,0.04,0.12
+robot_carga,0.03,0.075,0.12
+
+recurso,disponibilidad,capacidad_min_h,meta_utilizacion
+banda_induccion,0.96,57.60,0.85
+estacion_clasificacion,0.998,59.88,0.85
+robot_carga,0.90,54.00,0.85
+\end{lstlisting}
+El archivo \texttt{recurso\_extra.csv} contiene la fila del personal de verificación (0.04, 0.05, 0.08 min/paquete; capacidad de 48 min/h) y \texttt{parametros\_fuentes.csv} documenta el origen o supuesto de cada coeficiente.
+
+\subsection{Figuras adicionales}
+\begin{figure}[H]
+\centering\includegraphics[width=0.62\linewidth]{../figures/fig_valores_singulares.pdf}
+\caption{Espectro de valores singulares de $A$ ($3\times3$) y de $A_4$ ($4\times3$). El cociente $\sigma_1/\sigma_3$ da el número de condición: 18.71 para $A$ y 16.73 para $A_4$. Que los tres valores sean distintos de cero confirma que ambas matrices tienen rango 3 y nulidad 0.}\label{fig:sv}
+\end{figure}
+
+\subsection{Contribución de cada integrante}
+\begin{table}[H]
+\centering\small
+\caption{Distribución del trabajo según la carrera de cada integrante.}
+\begin{tabular}{p{3.5cm}p{3.2cm}p{7.8cm}}
+\toprule
+Integrante & Carrera & Contribuciones principales\\
+\midrule
+Sara Rincón Cruz (ID 188630) & Ingeniería Industrial & Investigación y contextualización del problema industrial (Secciones 1 y 4); análisis de capacidad y tiempos de procesamiento (Tablas~\ref{tab:A} y~\ref{tab:cap}); identificación de cuellos de botella; interpretación de resultados y factibilidad operativa; propuestas de mejora (Secciones 7 y 9).\\
+\addlinespace
+Cristian Antonio Aragón Castilla (ID 189710) & Ingeniería Mecatrónica & Investigación de equipos y sistemas automatizados (referencias de \cite{ambi,stretch,korber}); análisis de especificaciones técnicas; caracterización de los recursos del almacén; fundamentación técnica de los parámetros operativos; evaluación de las limitaciones de los equipos.\\
+\addlinespace
+Alejandro Chapa Levet (ID 189005) & Ingeniería en Sistemas & Implementación computacional en Python; programación del método de Gauss-Jordan; procesamiento de datos y simulaciones; generación de gráficas; organización del código, documentación y repositorio.\\
+\addlinespace
+\multicolumn{3}{p{14.5cm}}{\textbf{Trabajo conjunto:} formulación del modelo matemático, desarrollo algebraico (pruebas y reducción a mano), discusión de resultados, conclusiones y revisión del documento.}\\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\end{document}
