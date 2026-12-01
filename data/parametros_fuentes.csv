@@ -1,0 +1,15 @@
+parametro,valor,origen
+a11 banda/pequenos,0.050 min,Ambi Robotics 2023 (>1200 paquetes/h = 3 s/paquete)
+a12 banda/medianos,0.060 min,Supuesto (3.6 s)
+a13 banda/grandes,0.100 min,Supuesto (6.0 s)
+a21 clasificacion/pequenos,0.060 min,Supuesto (3.6 s)
+a22 clasificacion/medianos,0.040 min,Supuesto (2.4 s)
+a23 clasificacion/grandes,0.120 min,Supuesto (7.2 s)
+a31 robot/pequenos,0.030 min,Supuesto (1.8 s)
+a32 robot/medianos,0.075 min,Ackerman 2021 (800 cajas/h = 4.5 s/caja)
+a33 robot/grandes,0.120 min,Supuesto (7.2 s)
+disponibilidad banda,0.960,Supuesto (microparos)
+disponibilidad clasificacion,0.998,Korber VarioSort Parcel (>=99.8 % en ficha web)
+disponibilidad robot,0.900,Supuesto (cambio de carga)
+meta de utilizacion,0.85,Supuesto de planeacion (Hopp y Spearman 2011)
+recurso 4 (verificacion),0.04/0.05/0.08 min; 48 min/h,Supuesto

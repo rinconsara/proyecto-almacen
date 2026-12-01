@@ -1,0 +1,4 @@
+recurso,disponibilidad,capacidad_min_h,meta_utilizacion
+banda_induccion,0.96,57.60,0.85
+estacion_clasificacion,0.998,59.88,0.85
+robot_carga,0.90,54.00,0.85
